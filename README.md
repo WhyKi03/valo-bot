@@ -18,3 +18,9 @@ npm run dev                 # lance le bot (redémarre à chaque modification)
 ```
 
 Modifier le schéma : éditer `src/db/schema.ts`, puis `npm run db:generate -- --name <nom>`.
+
+## Production (VM 202 du homelab)
+- `/srv/apps/valo-bot/` : `docker-compose.yml` (copié depuis `deploy/`), `.env` (secrets, chmod 600), `app/` (code), `pgdata/` (base), `REVISION` (commit déployé)
+- Déployer le dernier commit : `npm run deploy` (copie le code via SSH, reconstruit l'image, redémarre)
+- Logs : `ssh docker 'cd /srv/apps/valo-bot && docker compose logs -f bot'`
+- ⚠️ Ne pas lancer `npm run dev` avec le même token pendant que la prod tourne (double bot). Pour développer : une 2ᵉ application Discord « Valo Bot Dev » avec son propre token
