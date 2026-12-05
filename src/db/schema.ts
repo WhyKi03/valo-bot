@@ -1,0 +1,74 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  serial,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
+
+// Plusieurs comptes Riot par membre Discord, un seul principal.
+export const accounts = pgTable(
+  'accounts',
+  {
+    puuid: text('puuid').primaryKey(),
+    discordId: text('discord_id').notNull(),
+    name: text('name').notNull(),
+    tag: text('tag').notNull(),
+    region: text('region').notNull(),
+    isMain: boolean('is_main').notNull().default(false),
+    linkedAt: timestamp('linked_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('accounts_discord_id_idx').on(t.discordId),
+    // la base garantit qu'il n'y a qu'un seul compte principal par membre
+    uniqueIndex('accounts_one_main_per_user').on(t.discordId).where(sql`${t.isMain}`),
+  ],
+);
+
+export const rrSnapshots = pgTable(
+  'rr_snapshots',
+  {
+    id: serial('id').primaryKey(),
+    puuid: text('puuid')
+      .notNull()
+      .references(() => accounts.puuid, { onDelete: 'cascade' }),
+    tier: integer('tier').notNull(),
+    rr: integer('rr').notNull(),
+    elo: integer('elo').notNull(),
+    takenAt: timestamp('taken_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('rr_snapshots_puuid_taken_at_idx').on(t.puuid, t.takenAt)],
+);
+
+export const matches = pgTable(
+  'matches',
+  {
+    matchId: text('match_id').notNull(),
+    puuid: text('puuid')
+      .notNull()
+      .references(() => accounts.puuid, { onDelete: 'cascade' }),
+    map: text('map'),
+    mode: text('mode'), // ex. competitive, unrated : seuls les matchs classés changent les RR
+    seasonId: text('season_id'),
+    agent: text('agent').notNull(),
+    kills: integer('kills').notNull(),
+    deaths: integer('deaths').notNull(),
+    assists: integer('assists').notNull(),
+    headshots: integer('headshots').notNull(),
+    bodyshots: integer('bodyshots').notNull(),
+    legshots: integer('legshots').notNull(),
+    won: boolean('won').notNull(),
+    rrChange: integer('rr_change'), // null hors compétitif
+    playedAt: timestamp('played_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    // un match n'est jamais compté deux fois pour le même compte
+    primaryKey({ columns: [t.matchId, t.puuid] }),
+    index('matches_puuid_played_at_idx').on(t.puuid, t.playedAt),
+  ],
+);
