@@ -7,3 +7,11 @@ const timeFormat = new Intl.DateTimeFormat('fr-BE', { hour: '2-digit', minute: '
 
 /** « 14:20 » à l'heure de Bruxelles */
 export const formatTime = (d: Date) => timeFormat.format(d);
+
+/** Clé de la « journée » en cours (date du début, à 6h) : '2026-12-05' */
+export const dayKeySql = sql`to_char((now() at time zone 'Europe/Brussels') - interval '6 hours', 'YYYY-MM-DD')`;
+
+const dayLabelFormat = new Intl.DateTimeFormat('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+
+/** '2026-12-05' → « vendredi 5 décembre » */
+export const formatDayKey = (key: string) => dayLabelFormat.format(new Date(`${key}T12:00:00Z`));

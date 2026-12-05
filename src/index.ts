@@ -1,9 +1,11 @@
 import { Client, Events, GatewayIntentBits, MessageFlags } from 'discord.js';
+import { startRankAnnouncements } from './announce.ts';
 import { startCollector, stopCollector } from './collector/scheduler.ts';
 import { commandsByName } from './commands/index.ts';
 import { config } from './config.ts';
 import { pool, runMigrations } from './db/client.ts';
 import { loadEmojis } from './lib/emojis.ts';
+import { startRecapLoop, stopRecapLoop } from './recap.ts';
 
 await runMigrations();
 console.log('Base à jour');
@@ -13,7 +15,9 @@ const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 client.once(Events.ClientReady, async (c) => {
   console.log(`Connecté en tant que ${c.user.tag}`);
   await loadEmojis(c);
+  startRankAnnouncements(c);
   startCollector();
+  startRecapLoop(c);
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
@@ -41,6 +45,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, async () => {
     console.log(`${signal} reçu, arrêt…`);
     stopCollector();
+    stopRecapLoop();
     await client.destroy();
     await pool.end();
     process.exit(0);

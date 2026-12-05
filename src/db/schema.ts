@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  date,
   index,
   integer,
   pgTable,
@@ -65,6 +66,8 @@ export const matches = pgTable(
     won: boolean('won').notNull(),
     rrChange: integer('rr_change'), // null hors compétitif
     playedAt: timestamp('played_at', { withTimezone: true }).notNull(),
+    // moment où le bot a vu le match (≈ fin de partie, à 5 min près le soir) : sert au récap
+    detectedAt: timestamp('detected_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     // un match n'est jamais compté deux fois pour le même compte
@@ -72,3 +75,10 @@ export const matches = pgTable(
     index('matches_puuid_played_at_idx').on(t.puuid, t.playedAt),
   ],
 );
+
+// Un seul récap posté par « journée » (6h → 6h, Bruxelles), même après un redémarrage.
+export const recaps = pgTable('recaps', {
+  day: date('day', { mode: 'string' }).primaryKey(),
+  postedAt: timestamp('posted_at', { withTimezone: true }).notNull().defaultNow(),
+  messageId: text('message_id'),
+});
