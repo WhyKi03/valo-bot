@@ -6,10 +6,10 @@ import { rankEmoji, rankIconUrl } from './lib/emojis.ts';
 import { tierName } from './lib/tiers.ts';
 
 const GREEN = 0x3ba55c;
+const RED = 0xed4245;
 
 /** « <emoji> texte », ou le texte seul si l'emoji manque */
 const withIcon = (tier: number, text: string) => [rankEmoji(tier), text].filter(Boolean).join(' ');
-const RED = 0xed4245;
 
 /** Poste dans #tracker. Renvoie l'ID du message, ou null si impossible (salon absent, permissions…). */
 export async function postToTracker(client: Client, message: MessageCreateOptions): Promise<string | null> {
