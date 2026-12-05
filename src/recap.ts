@@ -1,5 +1,5 @@
-// Récap de soirée : posté dans #tracker quand personne n'a fini de partie depuis 45 min (entre 18h et 6h),
-// ou à 4h au plus tard. Un seul par « journée » (6h → 6h).
+// Récap de soirée : posté dans #tracker quand personne n'a fini de partie depuis 60 min, à partir de 23h
+// (on joue surtout de 20h à minuit-2h), ou à 4h au plus tard. Un seul par « journée » (6h → 6h).
 import { EmbedBuilder, type Client } from 'discord.js';
 import { eq, sql } from 'drizzle-orm';
 import { postToTracker } from './announce.ts';
@@ -9,7 +9,8 @@ import { recaps } from './db/schema.ts';
 import { dayKeySql, dayStartSql, formatDayKey } from './lib/day.ts';
 import { rankEmoji } from './lib/emojis.ts';
 
-const IDLE_MS = 45 * 60_000;
+const IDLE_MS = 60 * 60_000; // assez long pour qu'une pause entre deux parties ne déclenche pas le récap
+const EARLIEST_HOUR = 23; // pas de récap avant 23h
 const CHECK_EVERY_MS = 5 * 60_000;
 const VALORANT_RED = 0xff4655;
 
@@ -141,8 +142,8 @@ export function shouldPostRecap(data: DayData, alreadyPosted: boolean, now = new
   if (alreadyPosted || data.games === 0 || !data.lastDetectedAt) return false;
   const h = hourInBrussels(now);
   if (h >= 4 && h < 6) return true; // filet de sécurité
-  const evening = h >= 18 || h < 6;
-  return evening && now.getTime() - data.lastDetectedAt.getTime() >= IDLE_MS;
+  const allowed = h >= EARLIEST_HOUR || h < 6;
+  return allowed && now.getTime() - data.lastDetectedAt.getTime() >= IDLE_MS;
 }
 
 async function checkRecap(client: Client) {

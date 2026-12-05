@@ -1,4 +1,4 @@
-// Planification de la collecte : toutes les 5 min le soir (18h-2h), à chaque heure pile sinon.
+// Planification de la collecte : toutes les 5 min le soir (18h-3h), à chaque heure pile sinon.
 import { max } from 'drizzle-orm';
 import { listAllAccounts } from '../accounts.ts';
 import { db } from '../db/client.ts';
@@ -25,7 +25,7 @@ export function hourInBrussels(d = new Date()) {
 
 export function isEvening(d = new Date()) {
   const h = hourInBrussels(d);
-  return h >= 18 || h < 2;
+  return h >= 18 || h < 3;
 }
 
 /** Délai avant le prochain cycle : 5 min le soir, sinon jusqu'à la prochaine heure pile (donc 18h00 pile). */
@@ -112,7 +112,7 @@ collectEvents.on('rankChange', (acc, c) =>
 
 export function startCollector() {
   stopped = false;
-  console.log(`Collecte démarrée (${isEvening() ? 'mode soirée, toutes les 5 min' : 'mode journée, à chaque heure pile'})`);
+  console.log(`Collecte démarrée (${isEvening() ? 'mode soirée 18h-3h, toutes les 5 min' : 'mode journée, à chaque heure pile'})`);
   timer = setTimeout(tick, 5_000); // premier cycle peu après le démarrage
 }
 
