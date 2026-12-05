@@ -20,6 +20,9 @@ export const collectEvents = new EventEmitter<{
   newMatches: [acc: Account, count: number];
 }>();
 
+/** Dernier relevé réussi de chaque compte (puuid → timestamp) */
+export const lastCheckedAt = new Map<string, number>();
+
 /** Dernier relevé réussi (n'importe quel compte), pour afficher la fraîcheur des données */
 export let lastSuccessfulCheckAt: Date | null = null;
 
@@ -32,6 +35,7 @@ export function collectAccount(acc: Account, priority: Priority = 'low'): Promis
   const p = doCollect(acc, priority)
     .then((res) => {
       lastSuccessfulCheckAt = new Date();
+      lastCheckedAt.set(acc.puuid, lastSuccessfulCheckAt.getTime());
       if (res.rankChange) collectEvents.emit('rankChange', acc, res.rankChange);
       if (res.newMatches) collectEvents.emit('newMatches', acc, res.newMatches);
       return res;

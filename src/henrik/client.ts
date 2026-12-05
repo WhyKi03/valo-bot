@@ -5,6 +5,8 @@ import { config } from '../config.ts';
 
 const BASE_URL = 'https://api.henrikdev.xyz';
 const MIN_INTERVAL_MS = 2_100; // ~28 requêtes/min, sous la limite de 30 de la clé Basic
+const FAST_INTERVAL_MS = 250; // tant qu'il reste de la marge dans le quota de la minute
+const FAST_WHEN_REMAINING = 10;
 const TIMEOUT_MS = 10_000;
 const QUOTA_RESERVE = 3; // pause quand il reste si peu de crédits dans la minute
 const PLATFORM = 'pc';
@@ -36,7 +38,7 @@ const errorBody = z.object({
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // --- File d'attente --------------------------------------------------------
-// Les requêtes partent une par une, espacées d'au moins MIN_INTERVAL_MS ;
+// Les requêtes partent une par une : 0,25 s d'écart tant que le quota a de la marge, 2,1 s sinon ;
 // celles des commandes passent avant celles de la collecte.
 
 interface Job {
@@ -48,6 +50,7 @@ interface Job {
 const queues: Record<Priority, Job[]> = { high: [], low: [] };
 let pumping = false;
 let nextAllowedAt = 0;
+let lastRemaining = 0; // crédits restants annoncés par la dernière réponse (0 = inconnu : prudence)
 
 function schedule(run: () => Promise<Response>, priority: Priority): Promise<Response> {
   return new Promise((resolve, reject) => {
@@ -65,7 +68,7 @@ async function pump() {
       if (!job) break;
       const wait = nextAllowedAt - Date.now();
       if (wait > 0) await sleep(wait);
-      nextAllowedAt = Date.now() + MIN_INTERVAL_MS;
+      nextAllowedAt = Date.now() + (lastRemaining >= FAST_WHEN_REMAINING ? FAST_INTERVAL_MS : MIN_INTERVAL_MS);
       try {
         const res = await job.run();
         respectQuota(res);
@@ -83,6 +86,7 @@ async function pump() {
 function respectQuota(res: Response) {
   const remaining = Number(res.headers.get('x-ratelimit-remaining'));
   const reset = Number(res.headers.get('x-ratelimit-reset'));
+  lastRemaining = Number.isFinite(remaining) ? remaining : 0;
   if (Number.isFinite(remaining) && Number.isFinite(reset) && remaining <= QUOTA_RESERVE) {
     nextAllowedAt = Math.max(nextAllowedAt, Date.now() + reset * 1000);
     console.warn(`HenrikDev : quota presque épuisé (${remaining} restants), pause de ${reset} s`);

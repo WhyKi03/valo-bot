@@ -1,12 +1,14 @@
 // Classement : comptes principaux, par rang puis RR (= elo). Lecture en base + rafraîchissement à la demande.
 import { eq, sql } from 'drizzle-orm';
-import { collectAccount } from './collector/collect.ts';
+import { collectAccount, lastCheckedAt } from './collector/collect.ts';
 import { db } from './db/client.ts';
 import { accounts } from './db/schema.ts';
 import { HenrikError } from './henrik/client.ts';
 import { dayStartSql } from './lib/day.ts';
 
-const CACHE_MS = 90_000; // anti-spam : pas de nouvel appel à l'API pendant 90 s
+// Un compte relevé il y a moins de 10 min n'est pas redemandé à l'API : le soir, la collecte
+// (toutes les 5 min) suffit et le classement répond tout de suite. Sert aussi d'anti-spam.
+const MAX_AGE_MS = 10 * 60_000;
 
 export interface LeaderboardRow {
   discordId: string;
@@ -19,7 +21,6 @@ export interface LeaderboardRow {
   todayGames: number;
 }
 
-let lastRefreshAt = 0;
 let refreshing: Promise<RefreshResult> | null = null;
 
 export interface RefreshResult {
@@ -28,17 +29,17 @@ export interface RefreshResult {
   checkedAt: Date | null;
 }
 
-/** Relève les comptes principaux (priorité haute), sauf si c'est déjà fait il y a moins de 90 s. */
+/** Relève les comptes principaux trop anciens (priorité haute). */
 export function refreshMainAccounts(): Promise<RefreshResult> {
-  if (Date.now() - lastRefreshAt < CACHE_MS) return Promise.resolve({ fresh: true, checkedAt: new Date(lastRefreshAt) });
   refreshing ??= doRefresh().finally(() => (refreshing = null));
   return refreshing;
 }
 
 async function doRefresh(): Promise<RefreshResult> {
   const mains = await db.select().from(accounts).where(eq(accounts.isMain, true));
+  const stale = mains.filter((a) => Date.now() - (lastCheckedAt.get(a.puuid) ?? 0) > MAX_AGE_MS);
   let failures = 0;
-  for (const acc of mains) {
+  for (const acc of stale) {
     try {
       await collectAccount(acc, 'high');
     } catch (err) {
@@ -47,14 +48,14 @@ async function doRefresh(): Promise<RefreshResult> {
       console.error(`/leaderboard : relevé de ${acc.name}#${acc.tag} impossible`, err);
     }
   }
-  if (failures === 0) {
-    lastRefreshAt = Date.now();
-    return { fresh: true, checkedAt: new Date(lastRefreshAt) };
-  }
-  // dernier relevé réussi connu (snapshot le plus récent ou dernier rafraîchissement complet)
+  // fraîcheur affichée = relevé le plus ancien parmi les comptes principaux
+  const times = mains.map((a) => lastCheckedAt.get(a.puuid) ?? 0);
+  const oldest = times.length ? Math.min(...times) : Date.now();
+  if (failures === 0) return { fresh: true, checkedAt: new Date(oldest || Date.now()) };
+  if (oldest) return { fresh: false, checkedAt: new Date(oldest) };
+  // aucun relevé depuis le démarrage du bot : snapshot le plus récent en base
   const [row] = await db.execute<{ at: Date | null }>(sql`select max(taken_at) as at from rr_snapshots`).then((r) => r.rows);
-  const lastKnown = Math.max(lastRefreshAt, row?.at ? new Date(row.at).getTime() : 0);
-  return { fresh: false, checkedAt: lastKnown ? new Date(lastKnown) : null };
+  return { fresh: false, checkedAt: row?.at ? new Date(row.at) : null };
 }
 
 export async function getLeaderboard(): Promise<LeaderboardRow[]> {
