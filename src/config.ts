@@ -6,6 +6,8 @@ const schema = z.object({
   DISCORD_GUILD_ID: z.string().min(1, 'manquant dans .env'),
   HENRIK_API_KEY: z.string().min(1, 'manquant dans .env'),
   TRACKER_CHANNEL_ID: z.string().optional(), // salon des annonces (rank up/derank, récap)
+  KUMA_PUSH_TOKEN: z.string().optional(), // jeton du moniteur Push d'Uptime Kuma (fin de l'URL /api/push/…)
+  KUMA_URL: z.url().default('http://uptime-kuma:3001'), // joint via le réseau Docker « proxy »
   DATABASE_URL: z.url(),
   TZ: z.string().default('Europe/Brussels'),
 });

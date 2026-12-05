@@ -13,6 +13,9 @@ services:
       db:
         condition: service_healthy
     mem_limit: 256m
+    networks:
+      - default
+      - proxy # pour joindre Uptime Kuma (http://uptime-kuma:3001)
 
   db:
     image: postgres:18-alpine
@@ -30,3 +33,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+networks:
+  proxy:
+    external: true

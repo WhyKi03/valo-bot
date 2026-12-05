@@ -1,5 +1,6 @@
 import { Client, Events, GatewayIntentBits, MessageFlags } from 'discord.js';
 import { startRankAnnouncements } from './announce.ts';
+import { startHeartbeat, stopHeartbeat } from './heartbeat.ts';
 import { startCollector, stopCollector } from './collector/scheduler.ts';
 import { commandsByName } from './commands/index.ts';
 import { config } from './config.ts';
@@ -18,6 +19,7 @@ client.once(Events.ClientReady, async (c) => {
   startRankAnnouncements(c);
   startCollector();
   startRecapLoop(c);
+  startHeartbeat(c);
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
@@ -46,6 +48,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     console.log(`${signal} reçu, arrêt…`);
     stopCollector();
     stopRecapLoop();
+    stopHeartbeat();
     await client.destroy();
     await pool.end();
     process.exit(0);
