@@ -15,3 +15,8 @@ const dayLabelFormat = new Intl.DateTimeFormat('fr-BE', { weekday: 'long', day: 
 
 /** '2026-12-05' → « vendredi 5 décembre » */
 export const formatDayKey = (key: string) => dayLabelFormat.format(new Date(`${key}T12:00:00Z`));
+
+const keyFormat = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Europe/Brussels' });
+
+/** Clé de la « journée » en cours, calculée côté Node (avant 6h = la veille) */
+export const currentDayKey = (now = new Date()) => keyFormat.format(new Date(now.getTime() - 6 * 3_600_000));

@@ -1,7 +1,9 @@
 import { EmbedBuilder, SlashCommandBuilder } from 'discord.js';
 import { getLeaderboard, refreshMainAccounts, type LeaderboardRow } from '../leaderboard.ts';
-import { formatTime } from '../lib/day.ts';
+import { currentDayKey, formatDayKey, formatTime } from '../lib/day.ts';
 import { rankEmoji, rankIconUrl } from '../lib/emojis.ts';
+import { displayNames } from '../lib/members.ts';
+import { renderLeaderboardCard } from '../render/leaderboard-card.ts';
 import { tierName } from '../lib/tiers.ts';
 import type { Command } from './types.ts';
 
@@ -30,7 +32,31 @@ export const leaderboard: Command = {
 
     const refresh = await refreshMainAccounts();
     const rows = await getLeaderboard();
+    const when = refresh.checkedAt ? formatTime(refresh.checkedAt) : '?';
 
+    // 1. Carte image
+    try {
+      const names = await displayNames(interaction.client, rows.map((r) => r.discordId));
+      const png = await renderLeaderboardCard({
+        dateLabel: formatDayKey(currentDayKey()),
+        timeLabel: when,
+        stale: !refresh.fresh,
+        rows: rows.map((r) => ({
+          displayName: names.get(r.discordId) ?? r.name,
+          riotId: `${r.name}#${r.tag}`,
+          tier: r.tier,
+          rr: r.rr,
+          todayRr: r.todayRr,
+          todayGames: r.todayGames,
+        })),
+      });
+      await interaction.editReply({ files: [{ attachment: png, name: 'classement.png' }] });
+      return;
+    } catch (err) {
+      console.error('/leaderboard : rendu de l’image impossible, repli sur le texte', err);
+    }
+
+    // 2. Repli : embed texte
     const embed = new EmbedBuilder().setColor(VALORANT_RED).setTitle('🏆 Classement Valorant');
 
     if (rows.length === 0) {
@@ -42,7 +68,6 @@ export const leaderboard: Command = {
       if (top) embed.setThumbnail(top);
     }
 
-    const when = refresh.checkedAt ? formatTime(refresh.checkedAt) : '?';
     embed.setFooter({
       text: refresh.fresh
         ? `Comptes principaux · à jour (${when}) · « aujourd'hui » = depuis 6h`

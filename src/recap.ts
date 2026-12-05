@@ -8,6 +8,8 @@ import { db } from './db/client.ts';
 import { recaps } from './db/schema.ts';
 import { dayKeySql, dayStartSql, formatDayKey } from './lib/day.ts';
 import { rankEmoji } from './lib/emojis.ts';
+import { displayNames } from './lib/members.ts';
+import { renderRecapCard } from './render/recap-card.ts';
 
 const IDLE_MS = 60 * 60_000; // assez long pour qu'une pause entre deux parties ne déclenche pas le récap
 const EARLIEST_HOUR = 23; // pas de récap avant 23h
@@ -137,6 +139,30 @@ export function buildRecapEmbed(data: DayData, { preview = false } = {}): EmbedB
   });
 }
 
+/** Message du récap : carte image, ou embed texte si le rendu échoue. */
+export async function buildRecapMessage(client: Client, data: DayData, { preview = false } = {}) {
+  try {
+    const names = await displayNames(client, data.players.map((p) => p.discordId));
+    const png = await renderRecapCard({
+      title: preview ? 'RÉCAP EN COURS' : 'RÉCAP DE LA SOIRÉE',
+      dateLabel: formatDayKey(data.dayKey),
+      players: data.players.map((p) => ({
+        displayName: names.get(p.discordId) ?? 'Joueur',
+        rr: p.rr,
+        wins: p.wins,
+        games: p.games,
+        kills: p.kills,
+        deaths: p.deaths,
+        accounts: p.accounts.map((a) => ({ riotId: `${a.name}#${a.tag}`, tier: a.tier, rr: a.rr, wins: a.wins, games: a.games })),
+      })),
+    });
+    return { files: [{ attachment: png, name: 'recap.png' }] };
+  } catch (err) {
+    console.error('Récap : rendu de l’image impossible, repli sur le texte', err);
+    return { embeds: [buildRecapEmbed(data, { preview })] };
+  }
+}
+
 /** Faut-il poster maintenant ? (fonction pure, testable) */
 export function shouldPostRecap(data: DayData, alreadyPosted: boolean, now = new Date()): boolean {
   if (alreadyPosted || data.games === 0 || !data.lastDetectedAt) return false;
@@ -154,7 +180,7 @@ async function checkRecap(client: Client) {
   // on réserve la journée AVANT de poster : jamais deux récaps, même en cas de redémarrage
   const [reserved] = await db.insert(recaps).values({ day: data.dayKey }).onConflictDoNothing().returning();
   if (!reserved) return;
-  const messageId = await postToTracker(client, { embeds: [buildRecapEmbed(data)] });
+  const messageId = await postToTracker(client, await buildRecapMessage(client, data));
   if (messageId) {
     await db.update(recaps).set({ messageId }).where(eq(recaps.day, data.dayKey));
     console.log(`Récap du ${data.dayKey} posté (${data.games} parties)`);

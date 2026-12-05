@@ -12,7 +12,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    mem_limit: 256m
+    mem_limit: 384m # marge pour le rendu des cartes images
     networks:
       - default
       - proxy # pour joindre Uptime Kuma (http://uptime-kuma:3001)

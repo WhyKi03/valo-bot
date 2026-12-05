@@ -3,6 +3,8 @@ import { EmbedBuilder, type Client, type MessageCreateOptions } from 'discord.js
 import { collectEvents } from './collector/collect.ts';
 import { config } from './config.ts';
 import { rankEmoji, rankIconUrl } from './lib/emojis.ts';
+import { displayName } from './lib/members.ts';
+import { renderRankCard } from './render/rank-card.ts';
 import { tierName } from './lib/tiers.ts';
 
 const GREEN = 0x3ba55c;
@@ -34,7 +36,21 @@ export async function postToTracker(client: Client, message: MessageCreateOption
 
 /** Rank up / derank : un message par changement de rang détecté, quel que soit le compte. */
 export function startRankAnnouncements(client: Client) {
-  collectEvents.on('rankChange', (acc, change) => {
+  collectEvents.on('rankChange', async (acc, change) => {
+    // 1. Carte image
+    try {
+      const png = await renderRankCard({
+        displayName: await displayName(client, acc.discordId),
+        riotId: `${acc.name}#${acc.tag}`,
+        fromTier: change.fromTier,
+        toTier: change.toTier,
+      });
+      await postToTracker(client, { files: [{ attachment: png, name: 'rang.png' }] });
+      return;
+    } catch (err) {
+      console.error('Annonce de rang : rendu de l’image impossible, repli sur le texte', err);
+    }
+    // 2. Repli : embed texte
     const up = change.toTier > change.fromTier;
     const embed = new EmbedBuilder()
       .setColor(up ? GREEN : RED)

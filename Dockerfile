@@ -10,6 +10,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY src ./src
 COPY drizzle ./drizzle
+COPY assets/fonts ./assets/fonts
 
 USER node
 CMD ["node", "--disable-warning=ExperimentalWarning", "src/index.ts"]
