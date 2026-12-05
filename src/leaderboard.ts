@@ -1,5 +1,5 @@
-// Classement : comptes principaux, par rang puis RR (= elo). Lecture en base + rafraîchissement à la demande.
-import { eq, sql } from 'drizzle-orm';
+// Classement : TOUS les comptes liés (smurfs compris), par rang puis RR (= elo). Lecture en base + rafraîchissement à la demande.
+import { sql } from 'drizzle-orm';
 import { collectAccount, lastCheckedAt } from './collector/collect.ts';
 import { db } from './db/client.ts';
 import { accounts } from './db/schema.ts';
@@ -29,15 +29,15 @@ export interface RefreshResult {
   checkedAt: Date | null;
 }
 
-/** Relève les comptes principaux trop anciens (priorité haute). */
-export function refreshMainAccounts(): Promise<RefreshResult> {
+/** Relève les comptes trop anciens (priorité haute). */
+export function refreshAccounts(): Promise<RefreshResult> {
   refreshing ??= doRefresh().finally(() => (refreshing = null));
   return refreshing;
 }
 
 async function doRefresh(): Promise<RefreshResult> {
-  const mains = await db.select().from(accounts).where(eq(accounts.isMain, true));
-  const stale = mains.filter((a) => Date.now() - (lastCheckedAt.get(a.puuid) ?? 0) > MAX_AGE_MS);
+  const all = await db.select().from(accounts);
+  const stale = all.filter((a) => Date.now() - (lastCheckedAt.get(a.puuid) ?? 0) > MAX_AGE_MS);
   let failures = 0;
   for (const acc of stale) {
     try {
@@ -48,8 +48,8 @@ async function doRefresh(): Promise<RefreshResult> {
       console.error(`/leaderboard : relevé de ${acc.name}#${acc.tag} impossible`, err);
     }
   }
-  // fraîcheur affichée = relevé le plus ancien parmi les comptes principaux
-  const times = mains.map((a) => lastCheckedAt.get(a.puuid) ?? 0);
+  // fraîcheur affichée = relevé le plus ancien parmi les comptes
+  const times = all.map((a) => lastCheckedAt.get(a.puuid) ?? 0);
   const oldest = times.length ? Math.min(...times) : Date.now();
   if (failures === 0) return { fresh: true, checkedAt: new Date(oldest || Date.now()) };
   if (oldest) return { fresh: false, checkedAt: new Date(oldest) };
@@ -80,7 +80,6 @@ export async function getLeaderboard(): Promise<LeaderboardRow[]> {
       select sum(rr_change) as today_rr, count(*) as today_games from matches
       where puuid = a.puuid and played_at >= ${dayStartSql}
     ) t on true
-    where a.is_main
     order by s.elo desc nulls last, lower(a.name)
   `);
   return res.rows.map((r) => ({

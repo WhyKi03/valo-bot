@@ -45,7 +45,7 @@ export const link: Command = {
     const result = await linkAccount(interaction.user.id, account);
     const label = `**${formatRiotId(account)}**`;
     const messages = {
-      linked: `✅ ${label} est lié à ton compte${'isMain' in result && result.isMain ? ' (compte principal, utilisé pour le classement)' : ''}.`,
+      linked: `✅ ${label} est lié à ton compte${'isMain' in result && result.isMain ? ' (compte principal)' : ''}.`,
       'already-yours': `ℹ️ ${label} est déjà lié à ton compte.`,
       taken: `❌ ${label} est déjà lié par un autre membre.`,
       limit: `❌ Tu as déjà ${MAX_ACCOUNTS_PER_USER} comptes liés. Retire-en un avec \`/unlink\`.`,

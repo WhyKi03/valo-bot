@@ -178,7 +178,7 @@ export async function renderLeaderboardCard(d: LeaderboardCardData): Promise<Buf
     h(
       'div',
       { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: FOOTER_H - 10, ...cond(15, 600, C.dim, { letterSpacing: 3 }) } },
-      h('div', {}, 'COMPTES PRINCIPAUX · RANG PUIS RR'),
+      h('div', {}, 'TOUS LES COMPTES · RANG PUIS RR'),
       h('div', {}, '« AUJOURD’HUI » = DEPUIS 6H'),
     ),
     ),

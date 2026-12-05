@@ -7,7 +7,7 @@ import type { Command } from './types.ts';
 export const main: Command = {
   data: new SlashCommandBuilder()
     .setName('main')
-    .setDescription('Choisir ton compte principal (utilisé pour le classement)')
+    .setDescription('Choisir ton compte principal')
     .addStringOption((o) =>
       o.setName('compte').setDescription('Le compte principal').setRequired(true).setAutocomplete(true),
     ),

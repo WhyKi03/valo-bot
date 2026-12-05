@@ -1,5 +1,5 @@
 import { EmbedBuilder, SlashCommandBuilder } from 'discord.js';
-import { getLeaderboard, refreshMainAccounts, type LeaderboardRow } from '../leaderboard.ts';
+import { getLeaderboard, refreshAccounts, type LeaderboardRow } from '../leaderboard.ts';
 import { currentDayKey, formatDayKey, formatTime } from '../lib/day.ts';
 import { rankEmoji, rankIconUrl } from '../lib/emojis.ts';
 import { displayNames } from '../lib/members.ts';
@@ -24,13 +24,13 @@ function formatRow(r: LeaderboardRow, i: number): string {
 }
 
 export const leaderboard: Command = {
-  data: new SlashCommandBuilder().setName('leaderboard').setDescription('Classement des comptes principaux (rang puis RR)'),
+  data: new SlashCommandBuilder().setName('leaderboard').setDescription('Classement de tous les comptes liés (rang puis RR)'),
 
   async execute(interaction) {
     // l'actualisation peut prendre ~2 s par joueur : Discord exige une 1re réponse en 3 s
     await interaction.deferReply();
 
-    const refresh = await refreshMainAccounts();
+    const refresh = await refreshAccounts();
     const rows = await getLeaderboard();
     const when = refresh.checkedAt ? formatTime(refresh.checkedAt) : '?';
 
@@ -70,7 +70,7 @@ export const leaderboard: Command = {
 
     embed.setFooter({
       text: refresh.fresh
-        ? `Comptes principaux · à jour (${when}) · « aujourd'hui » = depuis 6h`
+        ? `Tous les comptes · à jour (${when}) · « aujourd'hui » = depuis 6h`
         : `⚠️ API Valorant indisponible : données du dernier relevé (${when})`,
     });
 

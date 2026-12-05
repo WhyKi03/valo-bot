@@ -14,7 +14,7 @@ export const accountsCommand: Command = {
             (a) =>
               `${a.isMain ? '⭐' : '•'} **${formatRiotId(a)}** (${a.region.toUpperCase()}) · lié ${time(a.linkedAt, TimestampStyles.RelativeTime)}`,
           )
-          .join('\n') + '\n\n⭐ = compte principal (classement). Change-le avec `/main`.'
+          .join('\n') + '\n\n⭐ = compte principal. Change-le avec `/main`.'
       : 'Aucun compte lié. Utilise `/link Pseudo#TAG`.';
     await interaction.reply({ content, flags: MessageFlags.Ephemeral });
   },
