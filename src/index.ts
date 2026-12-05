@@ -1,4 +1,5 @@
 import { Client, Events, GatewayIntentBits, MessageFlags } from 'discord.js';
+import { startCollector, stopCollector } from './collector/scheduler.ts';
 import { commandsByName } from './commands/index.ts';
 import { config } from './config.ts';
 import { pool, runMigrations } from './db/client.ts';
@@ -10,9 +11,15 @@ const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 
 client.once(Events.ClientReady, (c) => {
   console.log(`Connecté en tant que ${c.user.tag}`);
+  startCollector();
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
+  if (interaction.isAutocomplete()) {
+    const command = commandsByName.get(interaction.commandName);
+    await command?.autocomplete?.(interaction).catch((err) => console.error('Autocomplétion :', err));
+    return;
+  }
   if (!interaction.isChatInputCommand()) return;
   const command = commandsByName.get(interaction.commandName);
   if (!command) return;
@@ -31,6 +38,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, async () => {
     console.log(`${signal} reçu, arrêt…`);
+    stopCollector();
     await client.destroy();
     await pool.end();
     process.exit(0);

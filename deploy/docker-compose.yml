@@ -1,0 +1,32 @@
+# Production sur la VM 202 : /srv/apps/valo-bot/docker-compose.yml
+# Le code est dans ./app (copié par deploy/deploy.sh), les secrets dans ./.env (chmod 600).
+# Aucun port publié : le bot ouvre lui-même la connexion vers Discord.
+services:
+  bot:
+    build: ./app
+    image: valo-bot:local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 256m
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      TZ: Europe/Brussels
+    volumes:
+      - ./pgdata:/var/lib/postgresql
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5

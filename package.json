@@ -10,6 +10,8 @@
     "dev": "node --watch --env-file=.env --disable-warning=ExperimentalWarning src/index.ts",
     "start": "node --disable-warning=ExperimentalWarning src/index.ts",
     "deploy-commands": "node --env-file=.env --disable-warning=ExperimentalWarning src/deploy-commands.ts",
+    "collect-once": "node --env-file=.env --disable-warning=ExperimentalWarning src/collect-once.ts",
+    "deploy": "deploy/deploy.sh",
     "typecheck": "tsc --noEmit",
     "db:up": "docker compose up -d db",
     "db:down": "docker compose down",
