@@ -1,6 +1,7 @@
 import { EmbedBuilder, SlashCommandBuilder } from 'discord.js';
 import { getLeaderboard, refreshMainAccounts, type LeaderboardRow } from '../leaderboard.ts';
 import { formatTime } from '../lib/day.ts';
+import { rankEmoji, rankIconUrl } from '../lib/emojis.ts';
 import { tierName } from '../lib/tiers.ts';
 import type { Command } from './types.ts';
 
@@ -9,7 +10,8 @@ const VALORANT_RED = 0xff4655;
 
 function formatRow(r: LeaderboardRow, i: number): string {
   const place = MEDALS[i] ?? `\`${i + 1}.\``;
-  const rank = r.tier != null && r.tier >= 3 ? `**${tierName(r.tier)}** · ${r.rr} RR` : '*Non classé*';
+  const icon = rankEmoji(r.tier);
+  const rank = r.tier != null && r.tier >= 3 ? `${icon} **${tierName(r.tier)}** · ${r.rr} RR` : `${icon} *Non classé*`;
   let today = '';
   if (r.todayGames > 0) {
     const sign = r.todayRr > 0 ? '▲ +' : r.todayRr < 0 ? '▼ ' : '= ';
@@ -35,6 +37,9 @@ export const leaderboard: Command = {
       embed.setDescription('Personne n’a encore lié de compte. Utilise `/link Pseudo#TAG` !');
     } else {
       embed.setDescription(rows.map(formatRow).join('\n\n'));
+      // vignette : icône de rang du premier
+      const top = rankIconUrl(rows[0]?.tier);
+      if (top) embed.setThumbnail(top);
     }
 
     const when = refresh.checkedAt ? formatTime(refresh.checkedAt) : '?';
