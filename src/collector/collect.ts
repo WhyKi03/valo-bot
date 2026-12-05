@@ -1,9 +1,10 @@
 // Collecte pour UN compte : le bot n'est pas prévenu des parties, il compare l'API avec la base.
+import { EventEmitter } from 'node:events';
 import { and, desc, eq } from 'drizzle-orm';
 import type { Account } from '../accounts.ts';
 import { db } from '../db/client.ts';
 import { accounts, matches, rrSnapshots } from '../db/schema.ts';
-import { getCompetitiveMatches, getMmr, getMmrHistory, type Match } from '../henrik/client.ts';
+import { getCompetitiveMatches, getMmr, getMmrHistory, type Match, type Priority } from '../henrik/client.ts';
 
 export interface CollectResult {
   newMatches: number;
@@ -13,9 +14,36 @@ export interface CollectResult {
 
 const NOTHING: CollectResult = { newMatches: 0, rankChange: null };
 
-export async function collectAccount(acc: Account): Promise<CollectResult> {
+/** Événements de collecte, quel que soit l'appelant (cycle planifié ou /leaderboard) */
+export const collectEvents = new EventEmitter<{
+  rankChange: [acc: Account, change: NonNullable<CollectResult['rankChange']>];
+  newMatches: [acc: Account, count: number];
+}>();
+
+/** Dernier relevé réussi (n'importe quel compte), pour afficher la fraîcheur des données */
+export let lastSuccessfulCheckAt: Date | null = null;
+
+// Un même compte n'est jamais relevé deux fois en parallèle : le 2e appel attend le 1er.
+const inflight = new Map<string, Promise<CollectResult>>();
+
+export function collectAccount(acc: Account, priority: Priority = 'low'): Promise<CollectResult> {
+  const running = inflight.get(acc.puuid);
+  if (running) return running;
+  const p = doCollect(acc, priority)
+    .then((res) => {
+      lastSuccessfulCheckAt = new Date();
+      if (res.rankChange) collectEvents.emit('rankChange', acc, res.rankChange);
+      if (res.newMatches) collectEvents.emit('newMatches', acc, res.newMatches);
+      return res;
+    })
+    .finally(() => inflight.delete(acc.puuid));
+  inflight.set(acc.puuid, p);
+  return p;
+}
+
+async function doCollect(acc: Account, priority: Priority): Promise<CollectResult> {
   // 1. Un appel léger : rang actuel + identifiant du dernier match classé
-  const mmr = await getMmr(acc.region, acc.puuid, 'low');
+  const mmr = await getMmr(acc.region, acc.puuid, priority);
   if (!mmr) return NOTHING; // jamais joué en classé
 
   // pseudo ou tag changé côté Riot : on suit
@@ -38,8 +66,8 @@ export async function collectAccount(acc: Account): Promise<CollectResult> {
 
   // 4. Du nouveau : RR par match (historique MMR) + stats des derniers matchs classés
   const [hasAny] = await db.select({ id: matches.matchId }).from(matches).where(eq(matches.puuid, acc.puuid)).limit(1);
-  const history = await getMmrHistory(acc.region, acc.puuid, 'low');
-  const recent = await getCompetitiveMatches(acc.region, acc.puuid, hasAny ? 5 : 10, 'low');
+  const history = await getMmrHistory(acc.region, acc.puuid, priority);
+  const recent = await getCompetitiveMatches(acc.region, acc.puuid, hasAny ? 5 : 10, priority);
 
   const rrByMatch = new Map(history.map((h) => [h.match_id, h.last_change]));
   const rows = recent.flatMap((m) => toRow(m, acc.puuid, rrByMatch));

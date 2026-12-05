@@ -4,7 +4,7 @@ import { listAllAccounts } from '../accounts.ts';
 import { db } from '../db/client.ts';
 import { matches } from '../db/schema.ts';
 import { HenrikError } from '../henrik/client.ts';
-import { collectAccount } from './collect.ts';
+import { collectAccount, collectEvents } from './collect.ts';
 
 const TIME_ZONE = 'Europe/Brussels';
 const EVENING_INTERVAL_MS = 5 * 60_000;
@@ -70,12 +70,7 @@ export async function runCycle({ force = false } = {}): Promise<CycleSummary> {
       consecutiveFailures = 0;
       summary.polled++;
       summary.newMatches += res.newMatches;
-      if (res.newMatches) console.log(`  ${acc.name}#${acc.tag} : ${res.newMatches} nouveau(x) match(s)`);
-      if (res.rankChange) {
-        summary.rankChanges++;
-        const dir = res.rankChange.toTier > res.rankChange.fromTier ? 'monte' : 'descend';
-        console.log(`  ${acc.name}#${acc.tag} ${dir} : ${res.rankChange.toName}`);
-      }
+      if (res.rankChange) summary.rankChanges++;
     } catch (err) {
       summary.failed++;
       if (err instanceof HenrikError && err.isUnavailable) {
@@ -108,6 +103,12 @@ async function tick() {
   }
   if (!stopped) timer = setTimeout(tick, nextDelayMs());
 }
+
+// Journal des événements, d'où qu'ils viennent (cycle ou /leaderboard)
+collectEvents.on('newMatches', (acc, n) => console.log(`  ${acc.name}#${acc.tag} : ${n} nouveau(x) match(s)`));
+collectEvents.on('rankChange', (acc, c) =>
+  console.log(`  ${acc.name}#${acc.tag} ${c.toTier > c.fromTier ? 'monte' : 'descend'} : ${c.toName}`),
+);
 
 export function startCollector() {
   stopped = false;
