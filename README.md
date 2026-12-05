@@ -24,3 +24,4 @@ Modifier le schéma : éditer `src/db/schema.ts`, puis `npm run db:generate -- -
 - Déployer le dernier commit : `npm run deploy` (copie le code via SSH, reconstruit l'image, redémarre)
 - Logs : `ssh docker 'cd /srv/apps/valo-bot && docker compose logs -f bot'`
 - ⚠️ Ne pas lancer `npm run dev` avec le même token pendant que la prod tourne (double bot). Pour développer : une 2ᵉ application Discord « Valo Bot Dev » avec son propre token
+- Supervision : moniteur **Push** « Valo Bot » dans Uptime Kuma (intervalle 60 s, 2 essais). Le bot envoie un signal toutes les 60 s s'il est connecté à Discord et que la base répond (jeton `KUMA_PUSH_TOKEN` dans le `.env` de la VM, Kuma joint par le réseau Docker `proxy`)
