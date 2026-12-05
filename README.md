@@ -1,27 +1,27 @@
 # valo-bot
 
-Bot Discord Valorant pour un serveur entre amis : comptes Riot liés, classement en RR, récap de soirée.
-Spécification : `homelab/bots-discord/bot-valorant.md`.
+Valorant Discord bot for a server among friends: linked Riot accounts, RR leaderboard, end-of-night recap.
+Specification: `homelab/bots-discord/bot-valorant.md`.
 
 ## Stack
-- Node 26 (TypeScript exécuté nativement, sans build), discord.js 14
-- PostgreSQL 18 + Drizzle ORM (migrations dans `drizzle/`, appliquées au démarrage)
-- Données : API HenrikDev (non officielle), images : valorant-api.com
+- Node 26 (TypeScript run natively, no build step), discord.js 14
+- PostgreSQL 18 + Drizzle ORM (migrations in `drizzle/`, applied on startup)
+- Data: HenrikDev API (unofficial), images: valorant-api.com
 
-## Dev local
+## Local development
 ```sh
-cp .env.example .env        # puis remplir les tokens (jamais commités)
+cp .env.example .env        # then fill in the tokens (never committed)
 npm install
-npm run db:up               # Postgres en Docker sur 127.0.0.1:5433
-npm run deploy-commands     # enregistre les commandes slash sur le serveur
-npm run dev                 # lance le bot (redémarre à chaque modification)
+npm run db:up               # Postgres in Docker on 127.0.0.1:5433
+npm run deploy-commands     # registers the slash commands on the server
+npm run dev                 # starts the bot (restarts on every change)
 ```
 
-Modifier le schéma : éditer `src/db/schema.ts`, puis `npm run db:generate -- --name <nom>`.
+Changing the schema: edit `src/db/schema.ts`, then `npm run db:generate -- --name <name>`.
 
-## Production (VM 202 du homelab)
-- `/srv/apps/valo-bot/` : `docker-compose.yml` (copié depuis `deploy/`), `.env` (secrets, chmod 600), `app/` (code), `pgdata/` (base), `REVISION` (commit déployé)
-- Déployer le dernier commit : `npm run deploy` (copie le code via SSH, reconstruit l'image, redémarre)
-- Logs : `ssh docker 'cd /srv/apps/valo-bot && docker compose logs -f bot'`
-- ⚠️ Ne pas lancer `npm run dev` avec le même token pendant que la prod tourne (double bot). Pour développer : une 2ᵉ application Discord « Valo Bot Dev » avec son propre token
-- Supervision : moniteur **Push** « Valo Bot » dans Uptime Kuma (intervalle 60 s, 2 essais). Le bot envoie un signal toutes les 60 s s'il est connecté à Discord et que la base répond (jeton `KUMA_PUSH_TOKEN` dans le `.env` de la VM, Kuma joint par le réseau Docker `proxy`)
+## Production (homelab VM 202)
+- `/srv/apps/valo-bot/`: `docker-compose.yml` (copied from `deploy/`), `.env` (secrets, chmod 600), `app/` (code), `pgdata/` (database), `REVISION` (deployed commit)
+- Deploy the latest commit: `npm run deploy` (copies the code over SSH, rebuilds the image, restarts)
+- Logs: `ssh docker 'cd /srv/apps/valo-bot && docker compose logs -f bot'`
+- ⚠️ Don't run `npm run dev` with the same token while production is running (two bots at once). For development, use a second Discord application "Valo Bot Dev" with its own token
+- Monitoring: **Push** monitor "Valo Bot" in Uptime Kuma (60 s interval, 2 retries). The bot sends a heartbeat every 60 s if it is connected to Discord and the database responds (`KUMA_PUSH_TOKEN` in the VM's `.env`, Kuma reached through the `proxy` Docker network)
