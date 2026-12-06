@@ -11,6 +11,7 @@
     "start": "node --disable-warning=ExperimentalWarning src/index.ts",
     "deploy-commands": "node --env-file=.env --disable-warning=ExperimentalWarning src/deploy-commands.ts",
     "collect-once": "node --env-file=.env --disable-warning=ExperimentalWarning src/collect-once.ts",
+    "roast-preview": "node --env-file=.env --disable-warning=ExperimentalWarning src/roast-preview.ts",
     "deploy": "deploy/deploy.sh",
     "sync-emojis": "node --env-file=.env --disable-warning=ExperimentalWarning src/sync-emojis.ts",
     "typecheck": "tsc --noEmit",
@@ -20,6 +21,7 @@
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@resvg/resvg-js": "^2.6.2",
     "discord.js": "^14.28.1",
     "drizzle-orm": "^0.45.4",

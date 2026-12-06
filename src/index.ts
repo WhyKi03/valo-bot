@@ -7,6 +7,7 @@ import { config } from './config.ts';
 import { pool, runMigrations } from './db/client.ts';
 import { loadEmojis } from './lib/emojis.ts';
 import { startRecapLoop, stopRecapLoop } from './recap.ts';
+import { roastEnabled } from './roast.ts';
 
 await runMigrations();
 console.log('Base à jour');
@@ -19,6 +20,7 @@ client.once(Events.ClientReady, async (c) => {
   startRankAnnouncements(c);
   startCollector();
   startRecapLoop(c);
+  console.log(roastEnabled() ? 'Piques du récap : activées (Claude)' : 'Piques du récap : désactivées (pas de ANTHROPIC_API_KEY)');
   startHeartbeat(c);
 });
 

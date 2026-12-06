@@ -1,5 +1,6 @@
-// Récap de soirée : posté dans #tracker quand personne n'a fini de partie depuis 60 min, à partir de 23h
+// Récap de soirée : posté dans #tracker quand personne n'a fini de partie depuis 60 min, à partir de minuit
 // (on joue surtout de 20h à minuit-2h), ou à 4h au plus tard. Un seul par « journée » (6h → 6h).
+// Avec ANTHROPIC_API_KEY, une pique troll par joueur (Claude) accompagne la carte, avec ping.
 import { EmbedBuilder, type Client } from 'discord.js';
 import { eq, sql } from 'drizzle-orm';
 import { postToTracker } from './announce.ts';
@@ -10,9 +11,9 @@ import { dayKeySql, dayStartSql, formatDayKey } from './lib/day.ts';
 import { rankEmoji } from './lib/emojis.ts';
 import { displayNames } from './lib/members.ts';
 import { renderRecapCard } from './render/recap-card.ts';
+import { buildRoastMessage } from './roast.ts';
 
 const IDLE_MS = 60 * 60_000; // assez long pour qu'une pause entre deux parties ne déclenche pas le récap
-const EARLIEST_HOUR = 23; // pas de récap avant 23h
 const CHECK_EVERY_MS = 5 * 60_000;
 const VALORANT_RED = 0xff4655;
 
@@ -168,7 +169,7 @@ export function shouldPostRecap(data: DayData, alreadyPosted: boolean, now = new
   if (alreadyPosted || data.games === 0 || !data.lastDetectedAt) return false;
   const h = hourInBrussels(now);
   if (h >= 4 && h < 6) return true; // filet de sécurité
-  const allowed = h >= EARLIEST_HOUR || h < 6;
+  const allowed = h < 6; // pas de récap avant minuit
   return allowed && now.getTime() - data.lastDetectedAt.getTime() >= IDLE_MS;
 }
 
@@ -180,10 +181,15 @@ async function checkRecap(client: Client) {
   // on réserve la journée AVANT de poster : jamais deux récaps, même en cas de redémarrage
   const [reserved] = await db.insert(recaps).values({ day: data.dayKey }).onConflictDoNothing().returning();
   if (!reserved) return;
-  const messageId = await postToTracker(client, await buildRecapMessage(client, data));
+  const message = await buildRecapMessage(client, data);
+  const roast = await buildRoastMessage(data.dayKey, data.players.map((p) => p.discordId));
+  const messageId = await postToTracker(
+    client,
+    roast ? { ...message, content: roast.content, allowedMentions: { parse: [], users: roast.users } } : message,
+  );
   if (messageId) {
     await db.update(recaps).set({ messageId }).where(eq(recaps.day, data.dayKey));
-    console.log(`Récap du ${data.dayKey} posté (${data.games} parties)`);
+    console.log(`Récap du ${data.dayKey} posté (${data.games} parties${roast ? ', avec piques' : ''})`);
   } else {
     await db.delete(recaps).where(eq(recaps.day, data.dayKey)); // échec : on réessaiera au prochain passage
   }

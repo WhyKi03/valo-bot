@@ -25,8 +25,8 @@ export async function postToTracker(client: Client, message: MessageCreateOption
       console.warn('Salon #tracker introuvable ou sans droit d’écriture');
       return null;
     }
-    // jamais de ping : les mentions affichent le pseudo sans notifier
-    const sent = await channel.send({ ...message, allowedMentions: { parse: [] } });
+    // pas de ping par défaut (les mentions affichent le pseudo sans notifier) ; seul le récap ping, pour les piques
+    const sent = await channel.send({ allowedMentions: { parse: [] }, ...message });
     return sent.id;
   } catch (err) {
     console.error('Annonce dans #tracker impossible :', err);

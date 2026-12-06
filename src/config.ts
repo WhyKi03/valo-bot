@@ -8,6 +8,7 @@ const schema = z.object({
   TRACKER_CHANNEL_ID: z.string().optional(), // salon des annonces (rank up/derank, récap)
   KUMA_PUSH_TOKEN: z.string().optional(), // jeton du moniteur Push d'Uptime Kuma (fin de l'URL /api/push/…)
   KUMA_URL: z.url().default('http://uptime-kuma:3001'), // joint via le réseau Docker « proxy »
+  ANTHROPIC_API_KEY: z.string().optional(), // piques de fin de soirée (Claude) : sans clé, le récap part sans
   DATABASE_URL: z.url(),
   TZ: z.string().default('Europe/Brussels'),
 });
