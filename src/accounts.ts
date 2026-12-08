@@ -31,7 +31,11 @@ export function linkAccount(discordId: string, riot: RiotAccount): Promise<LinkR
     const [existing] = await tx.select().from(accounts).where(eq(accounts.puuid, riot.puuid));
     if (existing) return { status: existing.discordId === discordId ? 'already-yours' : 'taken' };
 
-    const owned = await tx.select({ puuid: accounts.puuid }).from(accounts).where(eq(accounts.discordId, discordId));
+    // les comptes invités ne comptent pas dans la limite
+    const owned = await tx
+      .select({ puuid: accounts.puuid })
+      .from(accounts)
+      .where(and(eq(accounts.discordId, discordId), eq(accounts.guest, false)));
     if (owned.length >= MAX_ACCOUNTS_PER_USER) return { status: 'limit' };
 
     const isMain = owned.length === 0; // le premier compte devient le principal
@@ -61,11 +65,11 @@ export function unlinkAccount(
 
     let newMain: Account | null = null;
     if (removed.isMain) {
-      // le plus ancien compte restant devient le principal
+      // le plus ancien compte restant (hors invités) devient le principal
       const [next] = await tx
         .select()
         .from(accounts)
-        .where(eq(accounts.discordId, discordId))
+        .where(and(eq(accounts.discordId, discordId), eq(accounts.guest, false)))
         .orderBy(asc(accounts.linkedAt))
         .limit(1);
       if (next) {
@@ -77,14 +81,14 @@ export function unlinkAccount(
   });
 }
 
-/** Change le compte principal. Renvoie false si le compte n'est pas à ce membre. */
+/** Change le compte principal. Renvoie false si le compte n'est pas à ce membre ou est un invité. */
 export function setMainAccount(discordId: string, puuid: string): Promise<boolean> {
   return db.transaction(async (tx) => {
     const [target] = await tx
       .select()
       .from(accounts)
       .where(and(eq(accounts.puuid, puuid), eq(accounts.discordId, discordId)));
-    if (!target) return false;
+    if (!target || target.guest) return false;
     // d'abord retirer l'ancien principal (index unique : un seul principal par membre)
     await tx.update(accounts).set({ isMain: false }).where(eq(accounts.discordId, discordId));
     await tx.update(accounts).set({ isMain: true }).where(eq(accounts.puuid, puuid));

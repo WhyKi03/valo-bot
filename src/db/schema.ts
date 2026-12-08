@@ -22,6 +22,9 @@ export const accounts = pgTable(
     tag: text('tag').notNull(),
     region: text('region').notNull(),
     isMain: boolean('is_main').notNull().default(false),
+    // compte « invité » (ex. un pro qu'on suit) : au classement seulement, jamais dans le récap, les piques
+    // ni les annonces de rang. Jamais principal, ne compte pas dans la limite. Réglé à la main en SQL.
+    guest: boolean('guest').notNull().default(false),
     linkedAt: timestamp('linked_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

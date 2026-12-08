@@ -23,6 +23,13 @@ export const main: Command = {
       });
       return;
     }
+    if (target.guest) {
+      await interaction.reply({
+        content: `❌ **${formatRiotId(target)}** est un compte invité (classement seulement) : il ne peut pas être principal.`,
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
     if (target.isMain) {
       await interaction.reply({ content: `ℹ️ **${formatRiotId(target)}** est déjà ton compte principal.`, flags: MessageFlags.Ephemeral });
       return;

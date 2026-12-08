@@ -77,7 +77,7 @@ export async function roastInput(dayKey: string, discordIds: string[]): Promise<
       select a.discord_id, a.puuid, m.mode, m.map, m.agent, m.kills, m.deaths, m.assists,
              m.headshots, m.bodyshots, m.legshots, m.won, m.rr_change, m.played_at
       from matches m join accounts a using (puuid)
-      where m.played_at >= ${start} and m.played_at < ${end}
+      where m.played_at >= ${start} and m.played_at < ${end} and not a.guest
       order by m.played_at
     `)
   ).rows;
@@ -90,6 +90,7 @@ export async function roastInput(dayKey: string, discordIds: string[]): Promise<
                (select tier from rr_snapshots s where s.puuid = a.puuid and s.taken_at >= ${end} order by taken_at limit 1)
              ) as tier_after
       from accounts a
+      where not a.guest
       order by a.is_main desc, a.linked_at
     `)
   ).rows;

@@ -19,6 +19,12 @@ npm run dev                 # starts the bot (restarts on every change)
 
 Changing the schema: edit `src/db/schema.ts`, then `npm run db:generate -- --name <name>`.
 
+## Guest accounts
+A linked account can be marked as a **guest** (e.g. a pro player the group follows): it shows up in `/leaderboard` under its own Riot ID, but never in the recap, the roasts or the rank announcements, it can't be a main account and it doesn't count towards the 3-account limit. There is no command for it on purpose (otherwise anyone could hide a smurf from the roasts); set it in SQL:
+```sql
+update accounts set guest = true, is_main = false where name = '<name>' and tag = '<tag>';
+```
+
 ## Production (homelab VM 202)
 - `/srv/apps/valo-bot/`: `docker-compose.yml` (copied from `deploy/`), `.env` (secrets, chmod 600), `app/` (code), `pgdata/` (database), `REVISION` (deployed commit)
 - Deploy the latest commit: `npm run deploy` (copies the code over SSH, rebuilds the image, restarts)

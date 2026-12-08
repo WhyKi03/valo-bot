@@ -37,6 +37,7 @@ export async function postToTracker(client: Client, message: MessageCreateOption
 /** Rank up / derank : un message par changement de rang détecté, quel que soit le compte. */
 export function startRankAnnouncements(client: Client) {
   collectEvents.on('rankChange', async (acc, change) => {
+    if (acc.guest) return; // compte invité : pas d'annonce (sinon le rang d'un pro s'afficherait au nom d'un membre)
     // 1. Carte image
     try {
       const png = await renderRankCard({

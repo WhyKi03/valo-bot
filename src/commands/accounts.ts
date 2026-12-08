@@ -12,9 +12,10 @@ export const accountsCommand: Command = {
       ? owned
           .map(
             (a) =>
-              `${a.isMain ? '⭐' : '•'} **${formatRiotId(a)}** (${a.region.toUpperCase()}) · lié ${time(a.linkedAt, TimestampStyles.RelativeTime)}`,
+              `${a.isMain ? '⭐' : a.guest ? '👀' : '•'} **${formatRiotId(a)}** (${a.region.toUpperCase()}) · lié ${time(a.linkedAt, TimestampStyles.RelativeTime)}${a.guest ? ' · invité (classement seulement)' : ''}`,
           )
-          .join('\n') + '\n\n⭐ = compte principal. Change-le avec `/main`.'
+          .join('\n') + '\n\n⭐ = compte principal. Change-le avec `/main`.' +
+        (owned.some((a) => a.guest) ? '\n👀 = invité : au classement, mais pas dans le récap ni les piques.' : '')
       : 'Aucun compte lié. Utilise `/link Pseudo#TAG`.';
     await interaction.reply({ content, flags: MessageFlags.Ephemeral });
   },

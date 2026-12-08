@@ -15,6 +15,13 @@
       "when": 1796477152324,
       "tag": "0001_recap",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796737180866,
+      "tag": "0002_guest",
+      "breakpoints": true
     }
   ]
 }

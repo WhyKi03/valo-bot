@@ -71,7 +71,7 @@ export async function getDayData(): Promise<DayData> {
              sum(m.deaths) as deaths,
              max(m.detected_at) as last_detected
       from matches m join accounts a using (puuid)
-      where m.played_at >= ${dayStartSql}
+      where m.played_at >= ${dayStartSql} and not a.guest -- invités : ni dans le récap, ni dans son déclenchement
       group by a.puuid, a.discord_id, a.name, a.tag
     `)
   ).rows;

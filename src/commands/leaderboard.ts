@@ -20,7 +20,8 @@ function formatRow(r: LeaderboardRow, i: number): string {
     today = ` · ${sign}${r.todayRr} aujourd'hui (${r.todayGames} partie${r.todayGames > 1 ? 's' : ''})`;
   }
   // une mention dans un embed affiche le pseudo sans notifier la personne
-  return `${place} ${rank} — <@${r.discordId}>\n-# ${r.name}#${r.tag}${today}`;
+  const who = r.guest ? `**${r.name}** (invité)` : `<@${r.discordId}>`;
+  return `${place} ${rank} — ${who}\n-# ${r.name}#${r.tag}${today}`;
 }
 
 export const leaderboard: Command = {
@@ -36,14 +37,14 @@ export const leaderboard: Command = {
 
     // 1. Carte image
     try {
-      const names = await displayNames(interaction.client, rows.map((r) => r.discordId));
+      const names = await displayNames(interaction.client, rows.filter((r) => !r.guest).map((r) => r.discordId));
       const png = await renderLeaderboardCard({
         dateLabel: formatDayKey(currentDayKey()),
         timeLabel: when,
         stale: !refresh.fresh,
         rows: rows.map((r) => ({
-          displayName: names.get(r.discordId) ?? r.name,
-          riotId: `${r.name}#${r.tag}`,
+          displayName: r.guest ? r.name : (names.get(r.discordId) ?? r.name),
+          riotId: r.guest ? `${r.name}#${r.tag} · invité` : `${r.name}#${r.tag}`,
           tier: r.tier,
           rr: r.rr,
           todayRr: r.todayRr,

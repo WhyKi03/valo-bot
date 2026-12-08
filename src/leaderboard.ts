@@ -19,6 +19,7 @@ export interface LeaderboardRow {
   elo: number | null;
   todayRr: number; // RR gagnés/perdus depuis 6h
   todayGames: number;
+  guest: boolean; // compte invité : affiché sous son Riot ID, pas sous le pseudo du membre qui l'a ajouté
 }
 
 let refreshing: Promise<RefreshResult> | null = null;
@@ -68,8 +69,9 @@ export async function getLeaderboard(): Promise<LeaderboardRow[]> {
     elo: number | null;
     today_rr: string | null;
     today_games: string;
+    guest: boolean;
   }>(sql`
-    select a.discord_id, a.name, a.tag, s.tier, s.rr, s.elo,
+    select a.discord_id, a.name, a.tag, a.guest, s.tier, s.rr, s.elo,
            t.today_rr, t.today_games
     from accounts a
     left join lateral (
@@ -91,5 +93,6 @@ export async function getLeaderboard(): Promise<LeaderboardRow[]> {
     elo: r.elo,
     todayRr: Number(r.today_rr ?? 0),
     todayGames: Number(r.today_games ?? 0),
+    guest: r.guest,
   }));
 }
