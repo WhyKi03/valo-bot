@@ -38,15 +38,15 @@ await save('recap.png', () =>
     dateLabel: 'vendredi 5 décembre',
     players: [
       {
-        displayName: 'WhyRoX_', rr: 47, wins: 4, games: 5, kills: 98, deaths: 71,
+        displayName: 'WhyRoX_', rr: 47, wins: 4, games: 5, kills: 98, deaths: 71, assists: 34,
         accounts: [
           { riotId: 'Ice Cream#TEA', tier: 21, rr: 33, wins: 3, games: 4 },
           { riotId: 'YummyX#BOBA', tier: 18, rr: 14, wins: 1, games: 1 },
         ],
       },
-      { displayName: 'IZwoX_', rr: 12, wins: 2, games: 3, kills: 51, deaths: 47, accounts: [{ riotId: 'IZwoX#PEACE', tier: 19, rr: 12, wins: 2, games: 3 }] },
-      { displayName: 'Kaïros', rr: -18, wins: 1, games: 3, kills: 40, deaths: 52, accounts: [{ riotId: 'Kairos#EUW', tier: 17, rr: -18, wins: 1, games: 3 }] },
-      { displayName: 'Lou', rr: -36, wins: 1, games: 5, kills: 55, deaths: 84, accounts: [{ riotId: 'loulou#1234', tier: 12, rr: -36, wins: 1, games: 5 }] },
+      { displayName: 'IZwoX_', rr: 12, wins: 2, games: 3, kills: 51, deaths: 47, assists: 22, accounts: [{ riotId: 'IZwoX#PEACE', tier: 19, rr: 12, wins: 2, games: 3 }] },
+      { displayName: 'Kaïros', rr: -18, wins: 1, games: 3, kills: 40, deaths: 52, assists: 31, accounts: [{ riotId: 'Kairos#EUW', tier: 17, rr: -18, wins: 1, games: 3 }] },
+      { displayName: 'Lou', rr: -36, wins: 1, games: 5, kills: 55, deaths: 84, assists: 104, accounts: [{ riotId: 'loulou#1234', tier: 12, rr: -36, wins: 1, games: 5 }] },
     ],
   }),
 );

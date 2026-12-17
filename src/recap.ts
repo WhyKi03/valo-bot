@@ -27,6 +27,7 @@ interface AccountDay {
   rr: number;
   kills: number;
   deaths: number;
+  assists: number;
   lastDetectedAt: Date;
 }
 
@@ -38,6 +39,7 @@ export interface PlayerDay {
   rr: number;
   kills: number;
   deaths: number;
+  assists: number;
 }
 
 export interface DayData {
@@ -60,6 +62,7 @@ export async function getDayData(): Promise<DayData> {
       rr: string;
       kills: string;
       deaths: string;
+      assists: string;
       last_detected: Date;
     }>(sql`
       select a.discord_id, a.name, a.tag,
@@ -69,6 +72,7 @@ export async function getDayData(): Promise<DayData> {
              coalesce(sum(m.rr_change), 0) as rr,
              sum(m.kills) as kills,
              sum(m.deaths) as deaths,
+             sum(m.assists) as assists,
              max(m.detected_at) as last_detected
       from matches m join accounts a using (puuid)
       where m.played_at >= ${dayStartSql} and not a.guest -- invités : ni dans le récap, ni dans son déclenchement
@@ -89,16 +93,18 @@ export async function getDayData(): Promise<DayData> {
       rr: Number(r.rr),
       kills: Number(r.kills),
       deaths: Number(r.deaths),
+      assists: Number(r.assists),
       lastDetectedAt: new Date(r.last_detected),
     };
     if (!lastDetectedAt || acc.lastDetectedAt > lastDetectedAt) lastDetectedAt = acc.lastDetectedAt;
-    const p = byPlayer.get(acc.discordId) ?? { discordId: acc.discordId, accounts: [], games: 0, wins: 0, rr: 0, kills: 0, deaths: 0 };
+    const p = byPlayer.get(acc.discordId) ?? { discordId: acc.discordId, accounts: [], games: 0, wins: 0, rr: 0, kills: 0, deaths: 0, assists: 0 };
     p.accounts.push(acc);
     p.games += acc.games;
     p.wins += acc.wins;
     p.rr += acc.rr;
     p.kills += acc.kills;
     p.deaths += acc.deaths;
+    p.assists += acc.assists;
     byPlayer.set(p.discordId, p);
   }
   const players = [...byPlayer.values()].sort((a, b) => b.rr - a.rr);
@@ -107,6 +113,7 @@ export async function getDayData(): Promise<DayData> {
 }
 
 const kd = (p: { kills: number; deaths: number }) => p.kills / Math.max(p.deaths, 1);
+const kda = (p: { kills: number; deaths: number; assists: number }) => `${p.kills}/${p.deaths}/${p.assists}`;
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 const record = (x: { wins: number; games: number }) => `${x.wins}V ${x.games - x.wins}D`;
 
@@ -122,7 +129,7 @@ export function buildRecapEmbed(data: DayData, { preview = false } = {}): EmbedB
     const detail = p.accounts
       .map((a) => [rankEmoji(a.tier), `${a.name}#${a.tag} ${signed(a.rr)} (${record(a)})`].filter(Boolean).join(' '))
       .join(' · ');
-    return `${arrow} **${signed(p.rr)} RR** · ${record(p)} — <@${p.discordId}>\n-# ${detail}`;
+    return `${arrow} **${signed(p.rr)} RR** · ${record(p)} · ${kda(p)} — <@${p.discordId}>\n-# ${detail}`;
   });
   embed.setDescription(lines.join('\n\n'));
 
@@ -131,8 +138,8 @@ export function buildRecapEmbed(data: DayData, { preview = false } = {}): EmbedB
     const best = byKd[0]!;
     const worst = byKd.at(-1)!;
     embed.addFields(
-      { name: '🎯 Meilleur K/D', value: `<@${best.discordId}> · ${kd(best).toFixed(2)} (${best.kills}/${best.deaths})`, inline: true },
-      { name: '🪦 Pire K/D', value: `<@${worst.discordId}> · ${kd(worst).toFixed(2)} (${worst.kills}/${worst.deaths})`, inline: true },
+      { name: '🎯 Meilleur K/D', value: `<@${best.discordId}> · ${kd(best).toFixed(2)} (${kda(best)})`, inline: true },
+      { name: '🪦 Pire K/D', value: `<@${worst.discordId}> · ${kd(worst).toFixed(2)} (${kda(worst)})`, inline: true },
     );
   }
   return embed.setFooter({
@@ -154,6 +161,7 @@ export async function buildRecapMessage(client: Client, data: DayData, { preview
         games: p.games,
         kills: p.kills,
         deaths: p.deaths,
+        assists: p.assists,
         accounts: p.accounts.map((a) => ({ riotId: `${a.name}#${a.tag}`, tier: a.tier, rr: a.rr, wins: a.wins, games: a.games })),
       })),
     });

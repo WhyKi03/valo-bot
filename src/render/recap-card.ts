@@ -17,6 +17,7 @@ export interface RecapCardPlayer {
   games: number;
   kills: number;
   deaths: number;
+  assists: number;
   accounts: RecapCardAccount[];
 }
 
@@ -45,6 +46,7 @@ const cond = (size: number, weight: number, color: string, extra: Record<string,
 });
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 const kd = (p: { kills: number; deaths: number }) => p.kills / Math.max(p.deaths, 1);
+const kda = (p: { kills: number; deaths: number; assists: number }) => `${p.kills}/${p.deaths}/${p.assists}`;
 
 function stat(label: string, value: string, color: string = C.white): El {
   return h(
@@ -68,8 +70,18 @@ function winLossSquares(wins: number, games: number): El {
   );
 }
 
+/** Libellés des comptes : sans le #tag si la ligne est trop longue pour la colonne (416 px) */
+function accountLabels(accounts: RecapCardAccount[]): string[] {
+  if (accounts.length === 1) return [accounts[0]!.riotId];
+  const full = accounts.map((a) => `${a.riotId} ${signed(a.rr)}`);
+  const width = full.reduce((n, l) => n + 42 + l.length * 8, 0); // icône + marges, puis ~8 px par caractère
+  return width <= 416 ? full : accounts.map((a) => `${a.riotId.split('#')[0]} ${signed(a.rr)}`);
+}
+
 function playerRow(p: RecapCardPlayer, icons: (string | null)[]): El {
   const up = p.rr >= 0;
+  const accounts = p.accounts.slice(0, 3);
+  const labels = accountLabels(accounts);
   return h(
     'div',
     {
@@ -82,35 +94,42 @@ function playerRow(p: RecapCardPlayer, icons: (string | null)[]): El {
         clipPath: 'polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%)',
       },
     },
-    h('div', { style: { width: 6, height: ROW_H, backgroundColor: up ? C.green : C.red, opacity: 0.8 } }),
+    h('div', { style: { width: 6, flexShrink: 0, height: ROW_H, backgroundColor: up ? C.green : C.red, opacity: 0.8 } }),
     // RR de la soirée
     h(
       'div',
-      { style: { display: 'flex', width: 150, justifyContent: 'center', ...cond(46, 700, up ? C.green : C.red) } },
+      { style: { display: 'flex', width: 150, flexShrink: 0, justifyContent: 'center', ...cond(46, 700, up ? C.green : C.red) } },
       signed(p.rr),
     ),
     // pseudo + comptes
     h(
       'div',
-      { style: { display: 'flex', flexDirection: 'column', flexGrow: 1 } },
-      h('div', { style: cond(32, 600, C.white, { lineHeight: 1.1 }) }, p.displayName),
+      { style: { display: 'flex', flexDirection: 'column', flexGrow: 1, flexBasis: 0, minWidth: 0, overflow: 'hidden' } },
+      h('div', { style: cond(32, 600, C.white, { lineHeight: 1.1, whiteSpace: 'nowrap' }) }, p.displayName),
       h(
         'div',
         { style: { display: 'flex', alignItems: 'center', marginTop: 4 } },
-        ...p.accounts.slice(0, 3).flatMap((a, i) => [
-          icons[i] ? h('img', { src: icons[i], width: 22, height: 22, style: { marginRight: 6 } }) : null,
+        ...accounts.flatMap((_, i) => [
+          icons[i] ? h('img', { src: icons[i], width: 22, height: 22, style: { marginRight: 6, flexShrink: 0 } }) : null,
           h(
             'div',
-            { style: { fontFamily: 'Barlow', fontSize: 16, fontWeight: 500, color: C.grey, marginRight: 18 } },
-            p.accounts.length > 1 ? `${a.riotId} ${signed(a.rr)}` : a.riotId,
+            { style: { fontFamily: 'Barlow', fontSize: accounts.length > 2 ? 14 : 16, fontWeight: 500, color: C.grey, marginRight: accounts.length > 2 ? 10 : 14, whiteSpace: 'nowrap', flexShrink: 0 } },
+            labels[i]!,
           ),
         ]),
       ),
     ),
+    // K/D/A
+    h(
+      'div',
+      { style: { display: 'flex', flexDirection: 'column', width: 132, flexShrink: 0, marginRight: 18 } },
+      h('div', { style: cond(26, 700, C.white, { letterSpacing: 1 }) }, kda(p)),
+      h('div', { style: cond(16, 600, C.grey, { letterSpacing: 1 }) }, `${kd(p).toFixed(2)} K/D`),
+    ),
     // bilan V/D
     h(
       'div',
-      { style: { display: 'flex', flexDirection: 'column', width: 230, marginRight: 22 } },
+      { style: { display: 'flex', flexDirection: 'column', width: 192, flexShrink: 0, marginRight: 14 } },
       h(
         'div',
         { style: cond(26, 700, C.white, { letterSpacing: 1 }) },
@@ -129,8 +148,8 @@ function highlight(label: string, p: RecapCardPlayer, color: string, first: bool
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'center',
-        flexGrow: 1,
-        flexBasis: 0,
+        width: (INNER - 16) / 2 - 52, // hors padding (content-box)
+        flexShrink: 0,
         marginRight: first ? 16 : 0,
         height: HIGHLIGHT_H - 16,
         padding: '0 26px',
@@ -141,9 +160,9 @@ function highlight(label: string, p: RecapCardPlayer, color: string, first: bool
     h('div', { style: cond(16, 700, color, { letterSpacing: 4 }) }, label),
     h(
       'div',
-      { style: { display: 'flex', alignItems: 'baseline', marginTop: 4 } },
-      h('div', { style: cond(36, 700, C.white, { marginRight: 14 }) }, p.displayName),
-      h('div', { style: cond(26, 600, C.grey) }, `${kd(p).toFixed(2)} K/D · ${p.kills}/${p.deaths}`),
+      { style: { display: 'flex', alignItems: 'baseline', marginTop: 4, width: '100%' } },
+      h('div', { style: cond(p.displayName.length > 10 ? 28 : 36, 700, C.white, { marginRight: 14, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }) }, p.displayName),
+      h('div', { style: cond(26, 600, C.grey, { whiteSpace: 'nowrap', flexShrink: 0 }) }, `${kd(p).toFixed(2)} K/D · ${kda(p)}`),
     ),
   );
 }
